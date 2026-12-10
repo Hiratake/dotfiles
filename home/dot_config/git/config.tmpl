@@ -61,7 +61,23 @@
   name = "{{ .name }}"
 
 # {{- if .wsl }}
+# {{- $signing := get . "wslGitSigning" | default dict }}
+# {{- if and (get $signing "enabled") (get $signing "key") }}
+  signingKey = "{{ get $signing "key" | replace "\\" "\\\\" | replace "\"" "\\\"" }}"
+
+[gpg]
+  format = ssh
+
+[commit]
+  gpgSign = true
+
+# {{- if get $signing "program" }}
+[gpg "ssh"]
+  program = "{{ get $signing "program" | replace "\\" "\\\\" | replace "\"" "\\\"" }}"
+
+# {{- end }}
+# {{- end }}
 [include]
-  # 端末ごとのコミット署名設定があれば読み込む
+  # 端末ごとのコミット署名設定があれば優先する
   path = signing.local
 # {{- end }}

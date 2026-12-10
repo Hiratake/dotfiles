@@ -55,8 +55,56 @@
 {{-   end -}}
 {{- end -}}
 
+{{- $signing := get . "wslGitSigning" | default dict -}}
+{{- $signingEnabled := get $signing "enabled" | default false -}}
+{{- $signingKey := get $signing "key" -}}
+{{- $signingProgram := get $signing "program" -}}
+{{- if and $wsl $interactive -}}
+{{-   $signingEnabled = promptBool "❔️ chezmoi で Git の SSH コミット署名を設定しますか" $signingEnabled -}}
+{{-   if $signingEnabled -}}
+{{-     $keyPattern := `^(key::)?((ssh-|ecdsa-|sk-)[A-Za-z0-9@._+-]+)[[:blank:]]+([A-Za-z0-9+/]+={0,2})([[:blank:]]+[^[:cntrl:]]*)?$` -}}
+{{-     $keyDefault := $signingKey | default "~/.ssh/id_ed25519.pub" -}}
+{{-     range $i := until 99 -}}
+{{-       $answer := promptString "❔️ SSH 公開鍵または .pub ファイルの絶対パス（~/ 可）を入力してください" $keyDefault -}}
+{{-       if regexMatch $keyPattern $answer -}}
+{{-         $signingKey = regexReplaceAll $keyPattern $answer "key::${2} ${4}" -}}
+{{-         break -}}
+{{-       else if regexMatch `^(~/|/)[^[:cntrl:]]+\.pub$` $answer -}}
+{{-         $signingKey = $answer -}}
+{{-         break -}}
+{{-       end -}}
+{{-       writeToStdout "❌️ SSH 公開鍵または .pub ファイルの絶対パス（~/ 可）を入力してください。\n" -}}
+{{-       if eq $i 98 -}}
+{{-         writeToStdout "❌️ 入力の上限（99 回）に達しました。\n" -}}
+{{-         exit 1 -}}
+{{-       end -}}
+{{-     end -}}
+{{-     if promptBool "❔️ 1Password など別の SSH 署名プログラムを使用しますか" (ne $signingProgram "") -}}
+{{-       range $i := until 99 -}}
+{{-         $answer := promptString "❔️ SSH 署名プログラムの WSL 上の絶対パスを入力してください" $signingProgram -}}
+{{-         if regexMatch `^/[^[:cntrl:]]+$` $answer -}}
+{{-           $signingProgram = $answer -}}
+{{-           break -}}
+{{-         end -}}
+{{-         writeToStdout "❌️ / から始まる WSL 上の絶対パスを入力してください。\n" -}}
+{{-         if eq $i 98 -}}
+{{-           writeToStdout "❌️ 入力の上限（99 回）に達しました。\n" -}}
+{{-           exit 1 -}}
+{{-         end -}}
+{{-       end -}}
+{{-     else -}}
+{{-       $signingProgram = "" -}}
+{{-     end -}}
+{{-     writeToStdout "✅️ Git の SSH コミット署名を設定しました。\n" -}}
+{{-   end -}}
+{{- end -}}
+
 data:
   name: "{{ $name }}"
   email: "{{ $email }}"
   darwin: {{ $darwin }}
   wsl: {{ $wsl }}
+  wslGitSigning:
+    enabled: {{ $signingEnabled }}
+    key: {{ $signingKey | toJson }}
+    program: {{ $signingProgram | toJson }}

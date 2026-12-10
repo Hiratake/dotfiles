@@ -2,9 +2,8 @@
 # ============================================================
 
 alias vi='vim'
-alias history='history -i'
 
-# ls
+# ディレクトリ一覧の表示
 if command -v eza > /dev/null 2>&1; then
   alias eza='eza -F --icons'
   alias ls='eza'
@@ -16,14 +15,14 @@ else
   alias ll='ls -Al'
 fi
 
-# cat
+# ファイル内容の表示
 if command -v bat > /dev/null 2>&1; then
   alias cat='bat'
 fi
 
 # {{- if .wsl }}
 
-# SSH
+# Windows 側の SSH クライアントの利用
 alias ssh='ssh.exe'
 alias ssh-add='ssh-add.exe'
 

@@ -1,23 +1,23 @@
 # https://github.com/lima-vm/lima/blob/master/examples/docker.yaml
-# Example to use Docker instead of containerd & nerdctl
+# Docker を使う Lima インスタンスの設定例
 # $ limactl start ./docker.yaml
 # $ limactl shell docker docker run -it -v $HOME:$HOME --rm alpine
 
-# To run `docker` on the host (assumes docker-cli is installed):
+# ホスト側に Docker CLI を導入済みの場合の実行例
 # $ export DOCKER_HOST=$(limactl list docker --format 'unix://{{.Dir}}/sock/docker.sock')
 # $ docker ...
 
-# This example requires Lima v0.8.0 or later
+# この設定例には Lima v0.8.0 以降が必要
 images:
-  # Try to use release-yyyyMMdd image if available. Note that release-yyyyMMdd will be removed after several months.
+  # 日付を指定したイメージを優先する。日付付きイメージは数か月後に削除される
   - location: 'https://cloud-images.ubuntu.com/releases/22.04/release-20230210/ubuntu-22.04-server-cloudimg-amd64.img'
     arch: 'x86_64'
     digest: 'sha256:4401cf7e994842f11398a54d0159b689b2fcace166be6147013f128ddb15875e'
   - location: 'https://cloud-images.ubuntu.com/releases/22.04/release-20230210/ubuntu-22.04-server-cloudimg-arm64.img'
     arch: 'aarch64'
     digest: 'sha256:d044311b6e2d838f1175a67a5f7fa6bc0936f8001180df539025ec6587c33d28'
-  # Fallback to the latest release image.
-  # Hint: run `limactl prune` to invalidate the cache
+  # 日付付きイメージが利用できない場合は、同じバージョンの最新イメージを使う
+  # キャッシュを無効にするには limactl prune を実行する
   - location: 'https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-amd64.img'
     arch: 'x86_64'
   - location: 'https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-arm64.img'
@@ -31,17 +31,15 @@ mounts:
 
 memory: '8GiB'
 
-# containerd is managed by Docker, not by Lima, so the values are set to false here.
+# Docker が containerd を管理するため、Lima 側の containerd を無効にする
 containerd:
   system: false
   user: false
 
 provision:
   - mode: system
-    # This script defines the host.docker.internal hostname when hostResolver is disabled.
-    # It is also needed for lima 0.8.2 and earlier, which does not support hostResolver.hosts.
-    # Names defined in /etc/hosts inside the VM are not resolved inside containers when
-    # using the hostResolver; use hostResolver.hosts instead (requires lima 0.8.3 or later).
+    # hostResolver が無効な場合に備え、VM の /etc/hosts に host.docker.internal を登録する
+    # Lima 0.8.2 以前でもこの設定が必要。0.8.3 以降のコンテナ内の名前解決には hostResolver.hosts を使う
     script: |
       #!/bin/sh
       sed -i 's/host.lima.internal.*/host.lima.internal host.docker.internal/' /etc/hosts
@@ -52,7 +50,7 @@ provision:
       command -v docker >/dev/null 2>&1 && exit 0
       export DEBIAN_FRONTEND=noninteractive
       curl -fsSL https://get.docker.com | sh
-      # NOTE: you may remove the lines below, if you prefer to use rootful docker, not rootless
+      # rootless Docker 用にシステム側の Docker を停止し、必要なパッケージを導入する
       systemctl disable --now docker
       apt-get install -y uidmap dbus-user-session
   - mode: user
@@ -68,18 +66,17 @@ probes:
       #!/bin/bash
       set -eux -o pipefail
       if ! timeout 30s bash -c "until command -v docker >/dev/null 2>&1; do sleep 3; done"; then
-        echo >&2 "docker is not installed yet"
+        printf -- '%s\n' 'Docker のインストールを確認できませんでした。' >&2
         exit 1
       fi
       if ! timeout 30s bash -c "until pgrep rootlesskit; do sleep 3; done"; then
-        echo >&2 "rootlesskit (used by rootless docker) is not running"
+        printf -- '%s\n' 'rootless Docker で使う rootlesskit が起動していません。' >&2
         exit 1
       fi
-    hint: See "/var/log/cloud-init-output.log". in the guest
+    hint: ゲスト内の /var/log/cloud-init-output.log を確認してください。
 
 hostResolver:
-  # hostResolver.hosts requires lima 0.8.3 or later. Names defined here will also
-  # resolve inside containers, and not just inside the VM itself.
+  # Lima 0.8.3 以降で、VM 内とコンテナ内の両方からこのホスト名を解決できるようにする
   hosts:
     host.docker.internal: host.lima.internal
 
@@ -88,7 +85,7 @@ portForwards:
     hostSocket: '{{.Dir}}/sock/docker.sock'
 
 message: |
-  To run `docker` on the host (assumes docker-cli is installed), run the following commands:
+  ホスト側で Docker CLI を利用できる場合は、以下のコマンドを実行してください。
   ------
   docker context create lima-{{.Name}} --docker "host=unix://{{.Dir}}/sock/docker.sock"
   docker context use lima-{{.Name}}

@@ -9,7 +9,7 @@
 {{- end -}}
 {{- if $interactive -}}
 {{-   range $i := until 99 -}}
-{{-     $question := "❔ What is your Git username" -}}
+{{-     $question := "❔️ Git のユーザー名を入力してください" -}}
 {{-     $answer := "" -}}
 {{-     if $name -}}
 {{-       $answer = promptString $question $name -}}
@@ -18,12 +18,12 @@
 {{-     end -}}
 {{-     if regexMatch "^[a-zA-Z][-' a-zA-Z]+$" $answer -}}
 {{-       $name = $answer -}}
-{{-       writeToStdout (printf "✅ Git username set as '%s'\n" $name) -}}
+{{-       writeToStdout (printf "✅️ Git のユーザー名を「%s」に設定しました。\n" $name) -}}
 {{-       break -}}
 {{-     end -}}
-{{-     writeToStdout (printf "❌ '%s' is an invalid username\n" $answer) -}}
+{{-     writeToStdout (printf "❌️ 「%s」は有効なユーザー名ではありません。\n" $answer) -}}
 {{-     if eq $i 98 -}}
-{{-       writeToStdout "❌ ERROR: maximum tries exceeded\n" -}}
+{{-       writeToStdout "❌️ 入力の上限（99 回）に達しました。\n" -}}
 {{-       exit 1 -}}
 {{-     end -}}
 {{-   end -}}
@@ -34,7 +34,7 @@
 {{- end -}}
 {{- if $interactive -}}
 {{-   range $i := until 99 -}}
-{{-     $question := "❔ What is your Git email" -}}
+{{-     $question := "❔️ Git のメールアドレスを入力してください" -}}
 {{-     $answer := "" -}}
 {{-     if $email -}}
 {{-       $answer = promptString $question $email -}}
@@ -44,12 +44,12 @@
 {{-     $answer = lower $answer -}}
 {{-     if regexMatch "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$" $answer -}}
 {{-       $email = $answer -}}
-{{-       writeToStdout (printf "✅ Git email set as '%s'\n" $email) -}}
+{{-       writeToStdout (printf "✅️ Git のメールアドレスを「%s」に設定しました。\n" $email) -}}
 {{-       break -}}
 {{-     end -}}
-{{-     writeToStdout (printf "❌ '%s' is an invalid email\n" $answer) -}}
+{{-     writeToStdout (printf "❌️ 「%s」は有効なメールアドレスではありません。\n" $answer) -}}
 {{-     if eq $i 98 -}}
-{{-       writeToStdout "❌ ERROR: maximum tries exceeded\n" -}}
+{{-       writeToStdout "❌️ 入力の上限（99 回）に達しました。\n" -}}
 {{-       exit 1 -}}
 {{-     end -}}
 {{-   end -}}

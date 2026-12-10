@@ -12,6 +12,10 @@ sh -c "$(curl -fsSL get.chezmoi.io)" -- init --apply Hiratake
 
 #### Optional Git commit signing on WSL
 
+<details>
+
+<summary>SSH signing setup</summary>
+
 対話形式のセットアップでは、Git の SSH コミット署名を設定するか尋ねられます。有効にする場合は、SSH 公開鍵または `.pub` ファイルの絶対パス（`~/` も可）を入力してください。SSH エージェントまたは署名プログラムから、公開鍵に対応する秘密鍵を利用できるようにしておいてください。
 
 セットアップ済みの端末では、`chezmoi init` で設定を入力し直し、`chezmoi apply ~/.config/git/config` で Git の設定を反映します。
@@ -43,6 +47,8 @@ sh -c "$(curl -fsSL get.chezmoi.io)" -- init --apply Hiratake
 ```
 
 1Password などの署名プログラムを使う場合は、同じファイルの `[gpg "ssh"]` セクションに `program` を設定してください。
+
+</details>
 
 ### macOS
 

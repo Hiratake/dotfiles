@@ -4,14 +4,26 @@ Dotfiles for [Ubuntu on WSL](https://ubuntu.com/desktop/wsl) and [macOS](https:/
 
 ## 🚀 Installation
 
-Run the following command:
+### Ubuntu on WSL
 
 ```sh
-# curl
 sh -c "$(curl -fsSL get.chezmoi.io)" -- init --apply Hiratake
+```
 
-# wget
-sh -c "$(wget -qO- get.chezmoi.io)" -- init --apply Hiratake
+### macOS
+
+If Homebrew is not installed, run the official installer in Terminal.
+
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+Wait for the installer to finish and follow its **Next steps** to add `brew` to your `PATH`. If the installer could not set up the Xcode Command Line Tools, run `xcode-select --install` and wait for that installation to finish.
+
+Once the developer tools are ready and `brew --version` works in your terminal, run the dotfiles setup.
+
+```sh
+sh -c "$(curl -fsSL get.chezmoi.io)" -- init --apply Hiratake
 ```
 
 ## 🔡 Fonts

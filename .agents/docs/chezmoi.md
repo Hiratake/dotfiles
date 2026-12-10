@@ -123,7 +123,7 @@ Git のユーザー名など、chezmoi の初期化時に入力する非機密�
 
 ## 確認方法
 
-`home/` 配下を変更したら `./scripts/check.sh` を実行します。chezmoi、Bash、Zsh が必要です。chezmoi v2.62.0 で動作を確認しています。
+`home/` 配下を変更したら `./scripts/check.sh` を実行します。chezmoi、Bash、Zsh が必要です。
 
 - 初期化用の `home/.chezmoi.yaml.tmpl` は、`chezmoi execute-template --init` に仮の Git ユーザー名とメールアドレスを渡して展開します。生成した一時設定から値を読み直して、入力値と一致することを確認します。
 - 初期化用テンプレートを除く `home/` 配下の `*.tmpl` と `.chezmoiignore` は、`darwin` と `wsl` を切り替えた一時設定を使い、macOS・WSL の両方の設定で展開します。Git や mise の設定も展開対象です。

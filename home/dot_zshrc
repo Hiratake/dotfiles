@@ -14,39 +14,47 @@ if command -v mise > /dev/null 2>&1; then
   eval "$(mise activate zsh)"
 fi
 
-# Powerlevel10k
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block; everything else may go below.
+# Powerlevel10k の即時プロンプトを有効にする
+# パスワードや確認などの入力を求める処理は、このブロックより前に置く
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-# Zinit
+# Zinit の初期化
 ZINIT_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}/zinit/zinit.git"
-[ ! -d $ZINIT_HOME ] && mkdir -p "$(dirname $ZINIT_HOME)"
-[ ! -d $ZINIT_HOME/.git ] && git clone https://github.com/zdharma-continuum/zinit.git "$ZINIT_HOME"
-source "${ZINIT_HOME}/zinit.zsh"
+if [[ ! -d "${ZINIT_HOME}/.git" ]] && command -v git > /dev/null 2>&1; then
+  mkdir -p "$(dirname "${ZINIT_HOME}")" &&
+    git clone https://github.com/zdharma-continuum/zinit.git "${ZINIT_HOME}"
+fi
+if [[ -r "${ZINIT_HOME}/zinit.zsh" ]]; then
+  source "${ZINIT_HOME}/zinit.zsh"
+else
+  printf -- '❌️ Zinit を読み込めないため、プラグインの初期化をスキップします。\n' >&2
+fi
 
-# History
+# 履歴の設定
 HISTFILE=~/.zsh_history
 HISTSIZE=1000000
 SAVEHIST=1000000
 
 autoload -Uz compinit && compinit
-autoload -Uz _zinit
-(( ${+_comps} )) && _comps[zinit]=_zinit
 
-zinit ice wait lucid
-zinit light zsh-users/zsh-completions
-zinit ice wait lucid
-zinit light zsh-users/zsh-autosuggestions
-zinit ice wait lucid
-zinit light zsh-users/zsh-syntax-highlighting
-zinit ice wait lucid
-zinit light momo-lab/zsh-replace-multiple-dots
-zinit ice depth=1
-zinit light romkatv/powerlevel10k
+# Zinit のプラグインと補完を読み込む
+if (( ${+functions[zinit]} )); then
+  autoload -Uz _zinit
+  (( ${+_comps} )) && _comps[zinit]=_zinit
+
+  zinit ice wait lucid
+  zinit light zsh-users/zsh-completions
+  zinit ice wait lucid
+  zinit light zsh-users/zsh-autosuggestions
+  zinit ice wait lucid
+  zinit light zsh-users/zsh-syntax-highlighting
+  zinit ice wait lucid
+  zinit light momo-lab/zsh-replace-multiple-dots
+  zinit ice depth=1
+  zinit light romkatv/powerlevel10k
+fi
 
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'
 zstyle ':completion:*' ignore-parents parent pwd ..
@@ -70,5 +78,5 @@ setopt extended_glob
 setopt globdots
 setopt mark_dirs
 
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
+# プロンプトを変更するには p10k configure を実行するか、~/.p10k.zsh を編集する
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh

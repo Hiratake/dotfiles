@@ -1,14 +1,18 @@
 #!/bin/bash
 
-printf -- "\n%sdotfiles.%s\n"
+main() {
+  printf -- '\n%s🚀 開発環境のセットアップを開始します。%s\n'
 
 # {{- if .darwin }}
-printf -- "%sSYSTEM: macOS%s\n"
+  printf -- '%sOS: macOS%s\n'
 # {{- end }}
 
 # {{- if .wsl }}
-printf -- "%sSYSTEM: Windows Subsystem for Linux%s\n"
+  printf -- '%sOS: Windows Subsystem for Linux（WSL）%s\n'
 # {{- end }}
 
-# Create workspace
-mkdir -p ~/workspace
+  # 作業ディレクトリの作成
+  mkdir -p "${HOME}/workspace"
+}
+
+main "$@"

@@ -2,74 +2,89 @@
 
 # {{- if .darwin }}
 
+set -e -o pipefail
+
 command_exists() {
-  command -v "$@" >/dev/null 2>&1
+  command -v "$1" >/dev/null 2>&1
 }
 
 main() {
-  # Homebrew
-  printf -- "\n%sHomebrew%s\n"
-  if ! command_exists brew || [ $CI ]; then
-    /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-    # {{- if eq .chezmoi.arch "arm64" }}
-    eval "$(/opt/homebrew/bin/brew shellenv)"
-    # {{- else }}
-    eval "$(/usr/local/bin/brew shellenv)"
-    # {{- end }}
-  else
-    brew update
-    brew upgrade
+  # Homebrew の更新
+  if ! command_exists brew; then
+    printf -- '❌️ Homebrew が見つかりません。README の macOS 手順に従って Homebrew を導入し、PATH に追加してください。\n' >&2
+    return 1
+  fi
+  printf -- '\nHomebrew の更新（時間がかかる場合があります）\n'
+  if ! brew update || ! brew upgrade; then
+    printf -- '❌️ Homebrew の更新に失敗しました。\n' >&2
+    return 1
   fi
 
-  # Homebrew Formulae
-  printf -- "\n%sHomebrew Formulae%s\n"
-  if command_exists brew; then
-    brew cleanup
-    brew doctor
-    brew bundle --file=~/.Brewfile --verbose --no-upgrade || true
+  # Homebrew パッケージの導入と PHP の設定
+  printf -- '\nHomebrew パッケージの導入（時間がかかる場合があります）\n'
+  brew cleanup
+  if ! brew doctor; then
+    printf -- '❌️ brew doctor の指摘事項を確認してください。パッケージの導入を続けます。\n' >&2
+  fi
+  if ! brew bundle --file="${HOME}/.Brewfile" --verbose --no-upgrade; then
+    printf -- '❌️ 一部の Homebrew パッケージを導入できませんでした。必須のツールを確認して続けます。\n' >&2
+  fi
+
+  printf -- '\nPHP 8.4 の設定\n'
+  if ! brew --prefix --installed php@8.4 >/dev/null 2>&1; then
+    printf -- '❌️ php@8.4 が見つかりません。Homebrew のパッケージ導入結果を確認してください。\n' >&2
+    return 1
+  fi
+  if brew --prefix --installed php >/dev/null 2>&1; then
     brew unlink php
-    brew link --force --overwrite php@8.4
-  else
-    printf -- "%sbrew command not found, skipping.%s\n"
+  fi
+  if ! brew link --force --overwrite php@8.4; then
+    printf -- '❌️ PHP 8.4 のリンクを作成できませんでした。\n' >&2
+    return 1
   fi
 
-  # Node.JS / PNPM
-  printf -- "\n%sNode.JS%s\n"
-  if command_exists mise; then
-    mise install
-  else
-    printf -- "%smise command not found, skipping.%s\n"
+  # mise で管理するツールのインストール
+  printf -- '\nmise で管理するツールのインストール（時間がかかる場合があります）\n'
+  if ! command_exists mise; then
+    printf -- '❌️ mise が見つかりません。Homebrew のパッケージ導入結果を確認してください。\n' >&2
+    return 1
+  fi
+  if ! mise install; then
+    printf -- '❌️ mise で管理するツールのインストールに失敗しました。\n' >&2
+    return 1
   fi
 
-  # Docker
-  printf -- "\n%sDocker%s\n"
+  # Docker の設定
+  printf -- '\nDocker の設定（時間がかかる場合があります）\n'
   if command_exists limactl; then
-    limactl start --tty=false ~/.config/lima/docker.yml
-    mkdir -p ~/.docker/cli-plugins
-    ln -sfn $(which docker-compose) ~/.docker/cli-plugins/docker-compose
+    limactl start --tty=false "${HOME}/.config/lima/docker.yml"
+    if command_exists docker-compose; then
+      mkdir -p "${HOME}/.docker/cli-plugins"
+      ln -sfn "$(command -v docker-compose)" "${HOME}/.docker/cli-plugins/docker-compose"
+    else
+      printf -- '❌️ docker-compose が見つからないため、Docker Compose のプラグイン登録をスキップします。\n' >&2
+    fi
   else
-    printf -- "%slimactl command not found, skipping.%s\n"
+    printf -- '❌️ limactl が見つからないため、Docker の設定をスキップします。\n' >&2
   fi
 
-  # AWS
-  printf -- "\n%sAWS%s\n"
+  # AWS 用ツールのインストールと認証手順の案内
+  printf -- '\nAWS 用ツールのインストールと認証手順\n'
   if command_exists pipx; then
-    pipx install git-remote-codecommit
+    pipx install --upgrade git-remote-codecommit
   else
-    printf -- "%spipx command not found, skipping.%s\n"
+    printf -- '❌️ pipx が見つからないため、git-remote-codecommit のインストールをスキップします。\n' >&2
   fi
 
-  # Next Steps
-  printf -- "\n%sNext Steps%s\n"
   if command_exists aws; then
-    printf -- "%s- Run the following commands to settings up AWS:%s\n"
-    printf -- "%s    aws configure%s\n"
+    printf -- '❔️ AWS を利用する場合は、以下のコマンドで認証を設定してください。\n'
+    printf -- '    aws configure\n'
     if command_exists aws-mfa; then
-      printf -- "%s    aws-mfa%s\n"
+      printf -- '    aws-mfa\n'
     fi
   fi
 
-  printf -- "\n%sDone.%s\n"
+  printf -- '\n✅️ 必須ツールのセットアップが完了しました。\n'
 }
 
 main "$@"

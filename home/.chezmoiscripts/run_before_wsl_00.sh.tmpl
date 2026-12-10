@@ -2,9 +2,15 @@
 
 # {{- if .wsl }}
 
-# Update
-printf -- "\n%sUpdate%s\n"
-sudo apt -y update
-sudo apt -y upgrade
+main() {
+  # APT パッケージの更新
+  printf -- '\nAPT パッケージの更新（時間がかかる場合があります）\n'
+  if ! sudo apt -y update || ! sudo apt -y upgrade; then
+    printf -- '❌️ APT パッケージの更新に失敗しました。\n' >&2
+    return 1
+  fi
+}
+
+main "$@"
 
 # {{- end }}

@@ -18,7 +18,6 @@
 ├── home/                                 # chezmoi のソースディレクトリ
 │   ├── .chezmoiscripts/                  # chezmoi が実行するスクリプト
 │   │   ├── run_before_all.sh.tmpl        # 全 OS 共通の事前処理
-│   │   ├── run_before_darwin_00.sh.tmpl  # macOS の事前処理
 │   │   ├── run_before_wsl_00.sh.tmpl     # WSL の事前処理
 │   │   ├── run_after_darwin_01.sh.tmpl   # macOS のツールのインストールと設定
 │   │   └── run_after_wsl_01.sh.tmpl      # WSL のツールとインストールと設定

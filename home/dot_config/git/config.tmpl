@@ -2,21 +2,21 @@
 # ============================================================
 
 [apply]
-  # Detect whitespace errors when applying a patch.
+  # パッチ適用時に空白の誤りを修正する
   whitespace = fix
 
 [core]
-  # Disable line endings output conversion.
+  # チェックアウト時は改行コードを変換しない
   autocrlf = input
 
-  # Set comment character to something that allows mentioning issue numbers.
+  # # から始まる Issue 番号を書けるように、コメントの開始文字を変更する
   commentChar = ";"
 
-  # Make `git rebase` safer on macOS.
+  # ファイルの状態比較に ctime を使わない
   trustctime = false
 
-  # Speed up commands involving untracked files such as `git status`.
-  # See https://git-scm.com/docs/git-update-index#_untracked_cache
+  # 未追跡ファイルをキャッシュして git status などを高速化する
+  # 詳細は https://git-scm.com/docs/git-update-index#_untracked_cache を参照
   untrackedCache = true
 
   # {{- if .wsl }}
@@ -24,40 +24,40 @@
   # {{- end }}
 
 [diff]
-  # List submodules commits in the range.
+  # サブモジュールの差分にコミット一覧を表示する
   submodule = log
 
 [fetch]
-  # Remove any remote-tracking references that no longer exist on the remote.
+  # リモートで削除されたブランチの追跡参照を取得時に削除する
   prune = true
 
 [merge]
-  # Include summaries of merged commits in newly created merge commit messages.
+  # マージコミットのメッセージにマージ対象のコミット概要を含める
   log = true
 
 [mergetool]
-  # Avoid saving an `.orig` backup file after a merge.
+  # マージツールで競合を解決した後に .orig を残さない
   keepBackup = false
 
 [pull]
   rebase = false
 
 [rebase]
-  # Create a temporary stash entry before the operation begins.
+  # リベース前に作業中の変更を一時退避する
   autostash = true
 
 [status]
-  # Enable submodule summary of commits.
+  # サブモジュールのコミット概要を表示する
   submoduleSummary = true
 
 [init]
   defaultBranch = main
 
 [user]
-  # Specify the email address of the author/committer.
+  # コミットの作成者とコミッターのメールアドレスを指定する
   email = "{{ .email }}"
 
-  # Specify the username of the author/committer.
+  # コミットの作成者とコミッターの名前を指定する
   name = "{{ .name }}"
 
   # {{- if .wsl }}

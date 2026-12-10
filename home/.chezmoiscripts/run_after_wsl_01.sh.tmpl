@@ -2,106 +2,215 @@
 
 # {{- if .wsl }}
 
+set -e -o pipefail
+
 command_exists() {
-  command -v "$@" >/dev/null 2>&1
+  command -v "$1" >/dev/null 2>&1
 }
 
-main() {
-  # ZSH
-  printf -- "\n%sZSH%s\n"
-  if ! command_exists zsh; then
-    sudo apt install -y zsh curl
-    command -v zsh | sudo tee -a /etc/shells
-    sudo chsh -s "$(command -v zsh)" "${USER}"
+configure_apt_repository() (
+  local key_url="$1" key_file="$2" source_file="$3" source_line="$4"
+
+  repository_tmp=$(mktemp -d)
+  trap 'rm -rf -- "${repository_tmp}"' EXIT
+
+  # ダウンロードと変換が済んでから、鍵とリポジトリ設定を配置する
+  curl -fsSL "${key_url}" -o "${repository_tmp}/download"
+  case "${key_file}" in
+    *.gpg) gpg --batch --dearmor < "${repository_tmp}/download" > "${repository_tmp}/key" ;;
+    *) mv "${repository_tmp}/download" "${repository_tmp}/key" ;;
+  esac
+  printf -- '%s\n' "${source_line}" > "${repository_tmp}/source"
+
+  sudo install -d -m 0755 /etc/apt/keyrings
+  sudo install -m 0644 "${repository_tmp}/key" "${key_file}"
+  sudo install -m 0644 "${repository_tmp}/source" "${source_file}"
+)
+
+enable_wsl_systemd() (
+  config_tmp=$(mktemp -d)
+  trap 'rm -rf -- "${config_tmp}"' EXIT
+
+  # 既存のセクションと設定を残し、[boot] の systemd 設定だけを更新する
+  if sudo test -e /etc/wsl.conf; then
+    sudo cat /etc/wsl.conf > "${config_tmp}/original"
   else
-    printf -- "%sZsh already installed, skipping.%s\n"
+    : > "${config_tmp}/original"
+  fi
+  awk '
+    /^[[:space:]]*\[/ {
+      boot = ($0 ~ /^[[:space:]]*\[boot\][[:space:]]*([#;].*)?$/)
+      print
+      if (boot && !seen_boot++) {
+        ending = ($0 ~ /\r$/ ? "\r" : "")
+        print "systemd=true" ending
+      }
+      next
+    }
+    boot && /^[[:space:]]*systemd[[:space:]]*=/ { next }
+    { print }
+    END {
+      if (!seen_boot) {
+        if (NR) print ""
+        print "[boot]"
+        print "systemd=true"
+      }
+    }
+  ' "${config_tmp}/original" > "${config_tmp}/updated"
+
+  if ! cmp -s "${config_tmp}/original" "${config_tmp}/updated"; then
+    sudo sh -c '
+      set -e
+      config=$(readlink -f /etc/wsl.conf)
+      temporary=$(mktemp "${config}.XXXXXX")
+      trap '\''rm -f -- "$temporary"'\'' EXIT
+      cat > "$temporary"
+      if [ -e "$config" ]; then
+        chmod --reference="$config" "$temporary"
+        chown --reference="$config" "$temporary"
+      else
+        chmod 0644 "$temporary"
+      fi
+      mv -fT -- "$temporary" "$config"
+    ' < "${config_tmp}/updated"
+    printf -- '✅️ systemd を有効にしました。反映するには Windows 側で wsl --shutdown を実行してください。\n'
+  fi
+)
+
+main() {
+  local zsh_path login_shell bat_link mise_arch php_installer
+  local docker_arch ubuntu_codename docker_status docker_package_status
+  local docker_packages=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin)
+
+  # Zsh のインストールとログインシェルの設定
+  printf -- '\nZsh のインストールと設定\n'
+  if ! command_exists zsh; then
+    sudo apt install -y zsh
+  else
+    printf -- '✅️ Zsh はインストール済みです。\n'
   fi
 
-  # EZA
-  printf -- "\n%seza%s\n"
+  zsh_path=$(command -v zsh)
+  if ! grep -Fxq -- "${zsh_path}" /etc/shells; then
+    printf -- '%s\n' "${zsh_path}" | sudo tee -a /etc/shells > /dev/null
+  fi
+  login_shell=$(getent passwd "${USER}" | cut -d : -f 7)
+  if [[ "${login_shell}" != "${zsh_path}" && ! "${login_shell}" -ef "${zsh_path}" ]]; then
+    sudo chsh -s "${zsh_path}" "${USER}"
+  fi
+
+  # APT リポジトリの追加や PHP の取得に使う curl のインストール
+  printf -- '\ncurl の確認\n'
+  if ! command_exists curl; then
+    sudo apt install -y curl
+  fi
+
+  # eza のインストール
+  printf -- '\neza のインストール\n'
   if ! command_exists eza; then
     sudo apt install -y gpg
-    sudo mkdir -p /etc/apt/keyrings
-    wget -qO- https://raw.githubusercontent.com/eza-community/eza/main/deb.asc | sudo gpg --dearmor -o /etc/apt/keyrings/gierens.gpg
-    echo "deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main" | sudo tee /etc/apt/sources.list.d/gierens.list
-    sudo chmod 644 /etc/apt/keyrings/gierens.gpg /etc/apt/sources.list.d/gierens.list
+    configure_apt_repository \
+      https://raw.githubusercontent.com/eza-community/eza/main/deb.asc \
+      /etc/apt/keyrings/gierens.gpg /etc/apt/sources.list.d/gierens.list \
+      'deb [signed-by=/etc/apt/keyrings/gierens.gpg] http://deb.gierens.de stable main'
     sudo apt update
     sudo apt install -y eza
   else
-    printf -- "%seza already installed, skipping.%s\n"
+    printf -- '✅️ eza はインストール済みのため、スキップします。\n'
   fi
 
-  # BAT
-  printf -- "\n%sbat%s\n"
-  if ! command_exists bat; then
-    sudo apt install -y bat
-    mkdir -p "${HOME}/.local/bin"
-    ln -s "$(command -v batcat)" "${HOME}/.local/bin/bat"
+  # bat のインストールとコマンド名の設定
+  printf -- '\nbat のインストールと設定\n'
+  bat_link="${HOME}/.local/bin/bat"
+  if command_exists bat || [[ -x "${bat_link}" && ! -d "${bat_link}" ]]; then
+    printf -- '✅️ bat は利用できるため、スキップします。\n'
   else
-    printf -- "%sbat already installed, skipping.%s\n"
+    if ! command_exists batcat; then
+      sudo apt install -y bat
+    fi
+    if ! command_exists batcat; then
+      printf -- '❌️ batcat が見つからないため、bat のリンクを作成できません。\n' >&2
+      return 1
+    fi
+    mkdir -p "${HOME}/.local/bin"
+    if [[ -L "${bat_link}" ]]; then
+      ln -sfnT "$(command -v batcat)" "${bat_link}"
+    else
+      ln -sT "$(command -v batcat)" "${bat_link}"
+    fi
   fi
 
-  # mise
-  printf -- "\n%sMISE-EN-PLACE%s\n"
+  # mise のインストール
+  printf -- '\nmise のインストール\n'
   if ! command_exists mise; then
-    sudo install -dm 755 /etc/apt/keyrings
-    curl -fSs https://mise.jdx.dev/gpg-key.pub | sudo tee /etc/apt/keyrings/mise-archive-keyring.pub 1> /dev/null
     # {{- if eq .chezmoi.arch "arm64" }}
-    echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.pub arch=arm64] https://mise.jdx.dev/deb stable main" | sudo tee /etc/apt/sources.list.d/mise.list
+    mise_arch=arm64
     # {{- else }}
-    echo "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.pub arch=amd64] https://mise.jdx.dev/deb stable main" | sudo tee /etc/apt/sources.list.d/mise.list
+    mise_arch=amd64
     # {{- end }}
+    configure_apt_repository https://mise.jdx.dev/gpg-key.pub \
+      /etc/apt/keyrings/mise-archive-keyring.pub /etc/apt/sources.list.d/mise.list \
+      "deb [signed-by=/etc/apt/keyrings/mise-archive-keyring.pub arch=${mise_arch}] https://mise.jdx.dev/deb stable main"
     sudo apt update
     sudo apt install -y mise
   else
-    printf -- "%smise already installed, skipping.%s\n"
+    printf -- '✅️ mise はインストール済みのため、スキップします。\n'
   fi
 
-  # Node.JS / PNPM
-  printf -- "\n%sNode.JS%s\n"
-  if command_exists mise; then
-    mise install
-  else
-    printf -- "%svolta command not found, skipping.%s\n"
+  # mise で管理するツールのインストール
+  printf -- '\nmise で管理するツールのインストール（時間がかかる場合があります）\n'
+  if ! command_exists mise; then
+    printf -- '❌️ mise が見つかりません。APT のインストール結果を確認してください。\n' >&2
+    return 1
+  fi
+  if ! mise install; then
+    printf -- '❌️ mise で管理するツールのインストールに失敗しました。\n' >&2
+    return 1
   fi
 
-  # PHP / Composer / Laravel
-  printf -- "\n%sPHP%s\n"
+  # PHP、Composer、Laravel のインストール
+  printf -- '\nPHP、Composer、Laravel のインストール（時間がかかる場合があります）\n'
   if ! command_exists php; then
-    /bin/bash -c "$(curl -fsSL https://php.new/install/linux)"
+    php_installer=$(curl -fsSL https://php.new/install/linux)
+    /bin/bash -c "${php_installer}"
   else
-    printf -- "%sPHP already installed, skipping.%s\n"
+    printf -- '✅️ PHP はインストール済みのため、スキップします。\n'
   fi
 
-  # Docker
-  printf -- "\n%sDocker%s\n"
-  if ! command_exists docker; then
-    sudo apt install -y ca-certificates gnupg
-    sudo mkdir -m 0755 -p /etc/apt/keyrings
-    wget -qO- https://download.docker.com/linux/ubuntu/gpg \
-        | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-    sudo chmod a+r /etc/apt/keyrings/docker.gpg
-    echo \
-        "deb [arch="$(dpkg --print-architecture)" signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
-        "$(. /etc/os-release && echo "$VERSION_CODENAME")" stable" \
-        | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-    sudo apt update
-    sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-    sudo usermod -aG docker $USER
-    echo "[boot]\nsystemd=true" | sudo tee -a /etc/wsl.conf
+  # Docker のインストールと設定
+  printf -- '\nDocker のインストールと設定（時間がかかる場合があります）\n'
+  docker_status=$(dpkg-query -W -f='${db:Status-Status}' docker-ce 2>/dev/null || true)
+  if command_exists docker && [[ "${docker_status}" != installed && ! -f /etc/apt/sources.list.d/docker.list ]]; then
+    printf -- '✅️ 既存の Docker を利用するため、インストールと設定をスキップします。\n'
   else
-    printf -- "%sDocker already installed, skipping.%s\n"
+    if ! docker_package_status=$(dpkg-query -W -f='${db:Status-Status}\n' "${docker_packages[@]}" 2>/dev/null) ||
+        grep -qvx installed <<< "${docker_package_status}"; then
+      sudo apt install -y ca-certificates gnupg
+      docker_arch=$(dpkg --print-architecture)
+      ubuntu_codename=$(. /etc/os-release && printf -- '%s' "${VERSION_CODENAME:?}")
+      configure_apt_repository https://download.docker.com/linux/ubuntu/gpg \
+        /etc/apt/keyrings/docker.gpg /etc/apt/sources.list.d/docker.list \
+        "deb [arch=${docker_arch} signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu ${ubuntu_codename} stable"
+      sudo apt update
+      sudo apt install -y "${docker_packages[@]}"
+    else
+      printf -- '✅️ Docker のパッケージはインストール済みです。\n'
+    fi
+    if ! id -nG -- "${USER}" | tr ' ' '\n' | grep -Fx docker > /dev/null; then
+      sudo usermod -aG docker "${USER}"
+    fi
+    enable_wsl_systemd
   fi
 
-  # AI Agents
-  printf -- "\n%sAI Agents%s\n"
+  # AI ツール用の Bubblewrap のインストール
+  printf -- '\nBubblewrap のインストール\n'
   if ! command_exists bwrap; then
     sudo apt install -y bubblewrap
   else
-    printf -- "%sBubblewrap already installed, skipping.%s\n"
+    printf -- '✅️ Bubblewrap はインストール済みのため、スキップします。\n'
   fi
 
-  printf -- "%sDone.%s\n"
+  printf -- '\n✅️ セットアップが完了しました。\n'
 }
 
 main "$@"

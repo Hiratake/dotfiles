@@ -123,15 +123,15 @@ Git のユーザー名など、chezmoi の初期化時に入力する非機密�
 
 ## 確認方法
 
-変更後は `./scripts/check.sh` を実行し、全てのテンプレートとシェルスクリプトを確認します。作業中のマシンの環境は変更しません。`chezmoi apply` は作業中のマシンを変更するため、ユーザーの許可なく実行しません。
+`home/` 配下を変更したら `./scripts/check.sh` を実行します。chezmoi、Bash、Zsh が必要です。chezmoi v2.62.0 で動作を確認しています。
 
-`scripts/check.sh` は以下を行います。
+- 初期化用の `home/.chezmoi.yaml.tmpl` は、`chezmoi execute-template --init` に仮の Git ユーザー名とメールアドレスを渡して展開します。生成した一時設定から値を読み直して、入力値と一致することを確認します。
+- 初期化用テンプレートを除く `home/` 配下の `*.tmpl` と `.chezmoiignore` は、`darwin` と `wsl` を切り替えた一時設定を使い、macOS・WSL の両方の設定で展開します。Git や mise の設定も展開対象です。
+- `home/.chezmoiscripts/` のシェルスクリプトと、展開後の `.profile`、`.bash_aliases` を `bash -n` で確認します。OS 分岐のない `.bash_profile` と `.bashrc` は `bash -n`、`.zshrc` と `.p10k.zsh` は `zsh -n` でそれぞれ確認します。
+- ShellCheck がインストールされている場合は、`home/.chezmoiscripts/` のシェルスクリプトを `--shell=bash --severity=warning` で確認します。未インストールの場合は通知してスキップします。
 
-- home/`.chezmoiscripts/` のスクリプトとシェルの設定ファイルを、macOS（`darwin`）と WSL（`wsl`）の両方の設定で展開し、`bash -n`（`.zshrc` は `zsh -n`）で構文をチェックする
-- 対話入力の値は仮の値を渡して展開する。作業中のマシンの chezmoi の設定に値が保存されているとは限らないため
-- ShellCheck がインストールされている場合は、展開したスクリプトを `--severity=warning` でチェックする（インストールされていない場合はスキップする）
+chezmoi の設定、配置先、キャッシュ、状態ファイルには検証用の一時ディレクトリを使い、終了時に削除します。検証で見つかったエラーを集計し、成功時は終了コード `0`、失敗時は `1` を返します。
 
-新しいスクリプトや設定ファイルを追加した場合は、`scripts/check.sh` の対象に含まれているかを確認し、含まれていなければ追加します。
+アーキテクチャの分岐には実行環境の `.chezmoi.arch` が使われます。もう一方の分岐は目視で確認します。シェル設定ファイルを追加した場合は、必要な構文チェックが `scripts/check.sh` に含まれているか確認します。
 
-- アーキテクチャの分岐は `.chezmoi.arch` によるため、`scripts/check.sh` では切り替えられません。両方の分岐を目視で確認します。
-- 適用した場合の差分は `chezmoi -S . diff` で確認します。
+適用予定の差分は `chezmoi -S . diff` で確認します。処理内容を確認する場合は `chezmoi -S . apply --dry-run --verbose` を使用します。

@@ -50,11 +50,12 @@ chezmoi -S . apply --dry-run --verbose  # 適用した場合の処理内容を�
 chezmoi -S . cat ~/.profile             # テンプレートを展開した結果を表示する
 chezmoi -S . execute-template < <file>  # テンプレートを展開した結果を表示する
 chezmoi -S . data                       # テンプレート変数の一覧を表示する
-bash -n <file>                          # シェルスクリプトの構文をチェックする
-./scripts/check.sh                      # 全テンプレートを macOS・WSL の両方で展開し、構文をチェックする
+bash -n <file>                          # Bash の構文をチェックする
+zsh -n <file>                           # Zsh の構文をチェックする
+./scripts/check.sh                      # 一時設定で macOS・WSL 向けのテンプレート展開とシェルの構文を確認する
 ```
 
-`scripts/check.sh` が確認する内容は、`chezmoi` ドキュメントの「確認方法」に記載しています。
+`./scripts/check.sh` には chezmoi、Bash、Zsh が必要です。初期化時の対話入力は仮の値で確認します。確認対象と手順の詳細は、[chezmoi ドキュメントの「確認方法」](.agents/docs/chezmoi.md#確認方法)を参照してください。
 
 ## General Rules
 

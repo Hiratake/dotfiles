@@ -105,4 +105,7 @@ zsh -n <file>                           # Zsh の構文をチェックする
 | `.email` | Git で使用するメールアドレス（対話入力） |
 | `.darwin` | macOS の場合に `true` |
 | `.wsl` | WSL の場合に `true`（Linux かつカーネルのリリース名に `microsoft` を含む） |
+| `.wslGitSigning.enabled` | WSL で chezmoi による Git の SSH コミット署名設定を有効にするか（対話入力） |
+| `.wslGitSigning.key` | Git の署名に使う SSH 公開鍵または公開鍵ファイルのパス（対話入力） |
+| `.wslGitSigning.program` | 1Password などの SSH 署名プログラムの WSL 上の絶対パス（任意の対話入力） |
 | `.chezmoi.arch` | CPU アーキテクチャ（`arm64` / `amd64`） |

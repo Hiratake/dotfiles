@@ -60,21 +60,8 @@
   # コミットの作成者とコミッターの名前を指定する
   name = "{{ .name }}"
 
-  # {{- if .wsl }}
-  signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOeN3r8LSv+wiaKy1t4zTCwVwKGHJZ7exEECQMjCP/eq
-  # {{- end }}
-
-[gpg]
-  # {{- if .wsl }}
-  format = ssh
-  # {{- end }}
-
-[gpg "ssh"]
-  # {{- if .wsl }}
-  program = "/mnt/c/Users/hirat/AppData/Local/Microsoft/WindowsApps/op-ssh-sign-wsl.exe"
-  # {{- end }}
-
-[commit]
-  # {{- if .wsl }}
-  gpgsign = true
-  # {{- end }}
+# {{- if .wsl }}
+[include]
+  # 端末ごとのコミット署名設定があれば読み込む
+  path = signing.local
+# {{- end }}

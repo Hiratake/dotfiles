@@ -10,6 +10,21 @@ Dotfiles for [Ubuntu on WSL](https://ubuntu.com/desktop/wsl) and [macOS](https:/
 sh -c "$(curl -fsSL get.chezmoi.io)" -- init --apply Hiratake
 ```
 
+#### Optional Git commit signing on WSL
+
+To sign commits on a WSL machine, create `~/.config/git/signing.local` and set `signingKey` to the path to your SSH signing key. Make sure Git can access the matching private key, for example through your SSH agent.
+
+```gitconfig
+[user]
+  signingKey = ~/.ssh/id_ed25519.pub
+[gpg]
+  format = ssh
+[commit]
+  gpgSign = true
+```
+
+If you use a custom signer such as 1Password, add its `program` setting under `[gpg "ssh"]` in the same file. If you already use the previous WSL signing setup, copy your signing settings to this file before applying the updated dotfiles.
+
 ### macOS
 
 If Homebrew is not installed, run the official installer in Terminal.

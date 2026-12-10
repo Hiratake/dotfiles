@@ -27,6 +27,9 @@ shopt -s histappend
 HISTSIZE=1000
 HISTFILESIZE=2000
 
+# 履歴に日時を表示する
+HISTTIMEFORMAT='%F %T '
+
 # コマンド実行後にウィンドウの大きさを確認し、必要に応じて LINES と COLUMNS を更新する
 shopt -s checkwinsize
 
@@ -90,7 +93,7 @@ fi
 #export GCC_COLORS='error=01;31:warning=01;35:note=01;36:caret=01;32:locus=01:quote=01'
 
 # 時間のかかるコマンドの実行後に通知する alert エイリアス（例：sleep 10 を実行した後で alert を呼ぶ）
-alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(history|tail -n1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
+alias alert='notify-send --urgency=low -i "$([ $? = 0 ] && echo terminal || echo error)" "$(HISTTIMEFORMAT= builtin history 1|sed -e '\''s/^\s*[0-9]\+\s*//;s/[;&|]\s*alert$//'\'')"'
 
 # bash と Zsh で共有するエイリアスを読み込む
 

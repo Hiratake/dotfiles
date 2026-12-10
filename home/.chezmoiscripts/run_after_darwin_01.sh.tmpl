@@ -9,6 +9,8 @@ command_exists() {
 }
 
 main() {
+  local lima_instances
+
   # Homebrew の更新
   if ! command_exists brew; then
     printf -- '❌️ Homebrew が見つかりません。README の macOS 手順に従って Homebrew を導入し、PATH に追加してください。\n' >&2
@@ -57,7 +59,15 @@ main() {
   # Docker の設定
   printf -- '\nDocker の設定（時間がかかる場合があります）\n'
   if command_exists limactl; then
-    limactl start --tty=false "${HOME}/.config/lima/docker.yml"
+    if ! lima_instances=$(limactl list --quiet); then
+      printf -- '❌️ Lima インスタンスの一覧を取得できませんでした。\n' >&2
+      return 1
+    fi
+    if grep -Fxq docker <<<"${lima_instances}"; then
+      limactl start --tty=false docker
+    else
+      limactl start --tty=false "${HOME}/.config/lima/docker.yml"
+    fi
     if command_exists docker-compose; then
       mkdir -p "${HOME}/.docker/cli-plugins"
       ln -sfn "$(command -v docker-compose)" "${HOME}/.docker/cli-plugins/docker-compose"
